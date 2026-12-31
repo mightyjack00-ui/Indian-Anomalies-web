@@ -161,9 +161,9 @@ function bakeLights(extra=[]){const N2=256,d=new Uint8Array(N2*N2*3),rects=OCC.m
 const CV=new THREE.Vector3();
 function segHit(a,b,o){let t0=0,t1=1;const A=[a.x,a.y,a.z],B=[b.x,b.y,b.z];for(let i=0;i<3;i++){const v=B[i]-A[i],lo=o[i*2],hi=o[i*2+1];if(Math.abs(v)<1e-6){if(A[i]<lo||A[i]>hi)return false;continue}let u=(lo-A[i])/v,w=(hi-A[i])/v;if(u>w){const s=u;u=w;w=s}if(u>t0)t0=u;if(w<t1)t1=w;if(t0>t1)return false}return true}
 function hiddenBox(b,cp){if(b.containsPoint(cp))return false;outer:for(const o of OCC){for(let c=0;c<8;c++){CV.set(c&1?b.max.x:b.min.x,c&2?b.max.y:b.min.y,c&4?b.max.z:b.min.z);if(!segHit(cp,CV,o))continue outer}return true}return false}
-function cullSetup(){cullList=[];scene.updateMatrixWorld(true);for(const m of scene.children){if(m.userData.cull)cullList.push({o:m,box:m.userData.box||new THREE.Box3().setFromObject(m),hide:false})}}
+function cullSetup(){cullList=[];scene.updateMatrixWorld(true);for(const m of scene.children){if(m.userData.cull)cullList.push({o:m,box:m.userData.box||new THREE.Box3().setFromObject(m),far:m.userData.far,hide:false})}}
 function drawCulled(cam,now){if(frames%5===0){for(const c of cullList)c.hide=hiddenBox(c.box,eye.position);culled=cullList.filter(c=>c.hide).length}
- const off=[];if(cam===eye)for(const c of cullList)if(c.hide&&c.o.visible){c.o.visible=false;off.push(c.o)}draw(cam,now);for(const o of off)o.visible=true}
+ const off=[];for(const c of cullList)if((cam===eye&&c.hide||c.far&&c.box.distanceToPoint(cam.position)>c.far)&&c.o.visible){c.o.visible=false;off.push(c.o)}draw(cam,now);for(const o of off)o.visible=true}
 const renderer=new THREE.WebGLRenderer({canvas:$('view'),antialias:true});
 const Q=()=>save.q||'medium',HQ=()=>Q()==='high',LOW=()=>Q()==='low';
 let resScale=1;
@@ -636,44 +636,6 @@ function signalCabin(x,z){const g=grp(x,z),w=9,d=8;box(g,w,7,d,0x8a3f2c,0,3.5,0,
  for(let i=-2;i<=2;i+=1){rod(g,[i,.2,d/2+2.4],[i,3,d/2+3.2],.12,i%2?0x8a1c1c:0x222222);ball(g,.2,0x999999,i,3.1,d/2+3.25,{metalness:.9})}lsolid(x,z,0,0,0,w,d,14,1);solid(x-6,z+6,3,5,7)}
 function semaphore(x,z,up){rod(scene,[x,0,z],[x,19,z],.32,0xb8b8b8,{surf:'metal'});const a=grp(x,z);box(scene,5,1,.25,0xc02020,x+2.6,up?18.6:17,z).rotation.z=up?0:-.6;box(scene,.5,1,.3,0xffffff,x+4,up?18.6:16.1,z+.05).rotation.z=up?0:-.6;ball(scene,.5,up?0x30ff60:0xff2020,x,17.8,z+.45,{emissive:up?0x10c030:0xc01010,emissiveIntensity:3});for(let y=1;y<17;y+=1.4)rod(scene,[x-.7,y,z-.5],[x+.1,y,z-.5],.07,0x555555);rod(scene,[x-.7,0,z-.5],[x-.7,17,z-.5],.08,0x555555);solid(x,z,1,1,19)}
 function trolley(x,z,r){const g=grp(x,z,r);box(g,5,.3,2.6,0x6b4a2a,0,1.5,0,{surf:'wood'});for(const a of[-1.8,1.8])for(const b of[-1.3,1.3])cyl(g,.6,.6,.3,0x222222,a,.6,b).rotation.x=Math.PI/2;rod(g,[2.5,1.5,0],[4,3.4,0],.1,0x333333);bev(g,2.2,1.4,1.8,0x4a2c14,-.9,2.4,0,{surf:'wood'});bev(g,1.8,1.1,1.6,0x8a6a45,1.2,2.2,0,{surf:'cloth'});bev(g,1.4,.9,1.4,0x5c3d1c,-.6,3.5,.1,{surf:'wood'});lsolid(x,z,r,0,0,5.2,3,4)}
-function railMap(){
- box(scene,236,.12,46,0x5a5a5a,0,.06,-80,{surf:'gravel'});for(const t of[-92,-68]){for(let x=-116;x<=116;x+=3.5)box(scene,1,.25,9,0x4a3018,x,.2,t,{surf:'wood'});for(const s of[-2.4,2.4])box(scene,236,.4,.4,0x999999,0,.48,t+s,{metalness:.9,roughness:.3})}
- for(const x of[-64,-32,0])coach(x,-92);
- /* goods wagons */
- for(const x of[-96,-70]){const g=grp(x,-68);bev(g,22,6,7,0x4a2a20,0,5,0,{surf:'metal'},.4);for(let i=-9;i<=9;i+=3)box(g,.3,6.1,7.1,0x2a1a14,i,5,0);bev(g,22.6,.7,7.4,0x2a2a2a,0,8.3,0);for(const i of[-8,-5,5,8])for(const s of[-2.6,2.6])cyl(g,1.3,1.3,.6,0x222222,i,1.5,s).rotation.x=Math.PI/2;box(g,20,.8,4,0x222222,0,2.2,0);solid(x,-68,23,7.6,9)}
- /* platform */
- box(scene,226,.14,24,0x8a8478,0,.08,-45,{surf:'stone'});box(scene,226,.5,1.2,0x6a645a,0,.3,-57,{surf:'stone'});box(scene,226,.1,1,0xffd000,0,.22,-55.4);
- for(let x=-100;x<=100;x+=25){if(x>=45&&x<=65)continue;shed(x,-44,0,17,12,11,0x6a3a2a,{surf:'metal'},0x2e4a66);hangLamp(x,9,-44,0xffb060,x===-25?1.6:.55,x===-25)}
- for(const x of[-88,-58,32,80]){SHAPES_AT('bench',x,-48);}
- for(const x of[-84,84]){for(const s of[-3.6,3.6])rod(scene,[x+s,0,-53],[x+s,7,-53],.25,0x333333),solid(x+s,-53,.7,.7,7);box(scene,9.4,3.4,.3,0xe0b020,x,6.4,-53);const g=grp(x,-53);sign(g,'RAMPUR JN.',0,6.4,.2,9)}
- /* water booth */
- {const g=grp(-72,-36);box(g,7,6,3,0x3a6a8a,0,3,0,{surf:'tiles'});box(g,8,.4,4,0x8a3f28,0,6.3,.2,{surf:'tile'});box(g,6,.4,1,0x999999,0,2,2,{metalness:.8});for(const i of[-2,0,2]){rod(g,[i,3.4,1.5],[i,3.4,2.2],.14,0xc9a227,{metalness:.9});rod(g,[i,3.4,2.2],[i,2.9,2.2],.1,0xc9a227,{metalness:.9})}sign(g,'PEENE KA PAANI',0,5,1.65,6);solid(-72,-36,7,3.6,6)}
- stationHall(-4,-28);
- /* waiting hall: back wall, open front with columns */
- {const g=grp(36,-16),w=30,d=14;box(g,w,11,1,0xc9b694,0,5.5,-d/2,{surf:'paint'});box(g,w+.1,3.4,1.1,0x3a6a5a,0,1.7,-d/2,{surf:'tiles'});for(const i of[-10,0,10])win(g,i,6.6,-d/2+.55,3.4,3.6,i===0);for(let i=-w/2+1;i<=w/2-1;i+=14)column(g,i,d/2,10.4);
-  box(g,w+1,.6,d+2,0xc9b694,0,10.8,0,{surf:'paint'});parapet(g,w,d,11,0xc9b694);sign(g,'PRATIKSHALAYA - WAITING HALL',0,9.9,d/2+1.1,15);box(g,w-1,.1,d-1,0x7a5a48,0,.2,0,{surf:'terrazzo'});
-  for(const i of[-10,10])SHAPES_AT('bench',36+i,-19);solid(36,-23,30,1.2,11);OCC.push([21,51,0,11,-23.5,-22.5]);for(let i=-14;i<=14;i+=14)solid(36+i,-9,1.2,1.2,10);hangLamp(36,8.4,-16,0xffb060,.8,false)}
- /* parcel godown */
- {const g=grp(88,-18),w=22,d=18;box(g,w,11,d,0x8a6a50,0,5.5,0,{surf:'brick'});mesh(g,prism(w,4,d),0x8a6a50,0,11,0,{surf:'brick'});for(const s of[-1,1])box(g,w+2,.3,10.4,0x5a3a2a,0,13.1,s*4.6,{surf:'metal'}).rotation.x=s*.42;box(g,7,8,.3,0x3a2a1a,-4,4,d/2+.1,{surf:'wood'});for(let i=-7;i<=-1;i+=1)box(g,.15,8,.1,0x1a120a,i,4,d/2+.3);win(g,6,5.5,d/2,3,3);sign(g,'PARCEL GODOWN',0,9.6,d/2+.3,11);lsolid(88,-18,0,0,0,w,d,11,1);for(const[a,b]of[[81,-6],[85,-5],[92,-6]]){SHAPES_AT('sack',a,b,R(0,6))}}
- trolley(70,-4,.2);trolley(-56,-24,1.6);
- signalCabin(-42,28);
- shop(24,32,Math.PI,'RAILWAY TEA STALL',0x6a5a3a);hangLamp(24,8.4,23,0xff9a40,.8,true);for(const x of[14,34])SHAPES_AT('bench',x,30,x<20?.6:-.6);
- /* footbridge with stairs */
- for(const x of[47,61])for(const z of[-60,-81,-102]){rod(scene,[x,0,z],[x,16,z],.45,0x44525c,{surf:'metal'});solid(x,z,1,1,16)}box(scene,16,.6,48,0x44525c,54,16,-81,{surf:'metal'});for(const x of[46.2,61.8])for(let z=-105;z<=-57;z+=3)rod(scene,[x,16,z],[x,19,z],.12,0x44525c),rod(scene,[x,19,z],[x,19,z+3],.16,0x44525c);
- for(let i=0;i<26;i++)box(scene,7,.3,1,0x5a5a5a,54,16-i*.6,-57+i*.85,{surf:'metal'});for(const x of[50.3,57.7]){rod(scene,[x,19,-57],[x,3.6,-35],.18,0x44525c);rod(scene,[x,16,-57],[x,.4,-35],.3,0x44525c)}solid(54,-46,8,22,12);
- semaphore(96,-58,false);semaphore(-106,-78,true);
- /* overhead masts */
- for(let x=-110;x<=110;x+=44){if(x>40&&x<66)continue;rod(scene,[x,0,-106],[x,17,-106],.3,0x555555);rod(scene,[x,16,-106],[x,16,-66],.16,0x555555)}for(const z of[-92,-68])rod(scene,[-116,14.4,z],[116,14.4,z],.06,0x111111);
- tank(-96,-24);
- /* road side: quarters, homes, autos */
- for(const[x,z,r,c,t]of[[-90,30,1.5708,0x6b4a2a,0],[90,36,-1.5708,0x5c3d1c,1],[-84,72,3.1416,0x7a6248,1],[62,82,3.1416,0x4a3a2c,0],[94,74,-1.5708,0x6b4a2a,1],[-50,80,3.1416,0x5c3d1c,0]])stiltHouse(x,z,c,r,t);
- shop(-84,2,Math.PI/2,'BOOK STALL',0x6a4a5a);well(-62,64);
- auto(36,58,.5);auto(48,54,.3);auto(-26,62,-1.2);
- for(const[x,z]of[[-16,-9],[10,-2]])lamp(x,z,0xffb060,11),lamps[lamps.length-1].i=.5;
- for(const[x,z]of[[-18,44],[46,30],[76,56],[-64,44]])banana(x,z);
- pole(-10,34);pole(-10,70);pole(12,70);wires([[-10,34],[-10,70]]);wires([[12,70],[-10,70]]);
- scatter(20,3,(x,z)=>z>-8&&tree(x,z,R(.8,1.2)));scatter(16,2,(x,z)=>z>-20&&SHAPES_AT(pick(['trunk','sack','barrel']),x,z,R(0,6)))}
-
 /* ---------- Prathmik Vidyalaya ---------- */
 function classBlock(x,z,r,w,first,label){const g=grp(x,z,r),d=16,h=9,H=18,c=0xd8c090,band=0x7a2a20;
  box(g,w,H,d,c,0,H/2,0,{surf:'paint'});box(g,w+.2,3.2,d+.2,band,0,1.6,0,{surf:'paint'});box(g,w+.5,.8,d+.5,0x8b8275,0,.4,0,{surf:'stone'});parapet(g,w,d,H,c);
@@ -732,17 +694,17 @@ const pathDist=(x,z)=>{let best=1e9;for(const l of CPATH)for(let i=1;i<l.length;
 function caneClump(seed){const pos=[],col=[],nor=[],r=(a,b)=>a+Math.random()*(b-a),c=new THREE.Color();
  const tri=(p,q,s,k,n)=>{for(const v of[p,q,s]){pos.push(v.x,v.y,v.z);col.push(k.r,k.g,k.b);nor.push(n.x,n.y,n.z)}};
  const quad=(a,b,d,e,k,n)=>{tri(a,b,d,k,n);tri(b,e,d,k,n)};
- for(let s=0;s<6;s++){const bx=r(-1.2,1.2),bz=r(-1.2,1.2),lx=r(-.09,.09),lz=r(-.09,.09),h=r(6.6,8.8),seg=6,rad=r(.13,.19),base=pick([0x9aa83a,0x8a9a30,0x7a5a48,0xa8a048]);
+ for(let s=0;s<6;s++){const bx=r(-1.2,1.2),bz=r(-1.2,1.2),lx=r(-.09,.09),lz=r(-.09,.09),h=r(6.6,8.8),seg=4,rad=r(.13,.19),base=pick([0x9aa83a,0x8a9a30,0x7a5a48,0xa8a048]);
   const at=(y,a,rr)=>V(bx+lx*y+Math.cos(a)*rr,y,bz+lz*y+Math.sin(a)*rr);
-  for(let j=0;j<seg;j++){const y0=h*j/seg,y1=h*(j+1)/seg;for(let i=0;i<5;i++){const a=i*1.2566,b=a+1.2566,n=V(Math.cos(a+.63),0,Math.sin(a+.63));c.copy(lin(base)).multiplyScalar(j%2?.82:1.08);quad(at(y0,a,rad),at(y0,b,rad),at(y1-.14,a,rad*.92),at(y1-.14,b,rad*.92),c,n);c.copy(lin(0x4a3418));quad(at(y1-.14,a,rad*1.35),at(y1-.14,b,rad*1.35),at(y1,a,rad*1.2),at(y1,b,rad*1.2),c,n)}}
+  for(let j=0;j<seg;j++){const y0=h*j/seg,y1=h*(j+1)/seg;for(let i=0;i<3;i++){const a=i*2.0944,b=a+2.0944,n=V(Math.cos(a+1.05),0,Math.sin(a+1.05));c.copy(lin(base)).multiplyScalar(j%2?.82:1.08);quad(at(y0,a,rad),at(y0,b,rad),at(y1-.14,a,rad*.92),at(y1-.14,b,rad*.92),c,n);c.copy(lin(0x4a3418));quad(at(y1-.14,a,rad*1.35),at(y1-.14,b,rad*1.35),at(y1,a,rad*1.2),at(y1,b,rad*1.2),c,n)}}
   /* long blade leaves that rise from the joints and droop at the tip */
-  for(let l=0;l<7;l++){const y=l<5?h-r(0,.9):h*r(.45,.75),a=r(0,6.3),L=r(2.6,4.4),up=r(1.2,2.8),w=r(.16,.26),root=at(y,a,rad),dir=V(Math.cos(a),0,Math.sin(a)),side=V(-dir.z,0,dir.x),dry=l>4;c.copy(lin(dry?0xb09a50:pick([0x4a8a28,0x5a9a30,0x3f7a24,0x6aa838])));
-   let pa=root.clone().addScaledVector(side,w),pb=root.clone().addScaledVector(side,-w);for(let t=1;t<=4;t++){const u=t/4,p=root.clone().addScaledVector(dir,L*u*(dry?.55:1));p.y+=Math.sin(u*2.3)*up*(dry?.3:1)-u*u*(dry?3:1.3);const ww=w*(1-u*.9),na=p.clone().addScaledVector(side,ww),nb=p.clone().addScaledVector(side,-ww);quad(pa,pb,na,nb,c,V(dir.x*.3,1,dir.z*.3).normalize());pa=na;pb=nb}}}
+  for(let l=0;l<5;l++){const y=l<4?h-r(0,.9):h*r(.45,.75),a=r(0,6.3),L=r(2.6,4.4),up=r(1.2,2.8),w=r(.16,.26),root=at(y,a,rad),dir=V(Math.cos(a),0,Math.sin(a)),side=V(-dir.z,0,dir.x),dry=l>3;c.copy(lin(dry?0xb09a50:pick([0x4a8a28,0x5a9a30,0x3f7a24,0x6aa838])));
+   let pa=root.clone().addScaledVector(side,w),pb=root.clone().addScaledVector(side,-w);for(let t=1;t<=3;t++){const u=t/3,p=root.clone().addScaledVector(dir,L*u*(dry?.55:1));p.y+=Math.sin(u*2.3)*up*(dry?.3:1)-u*u*(dry?3:1.3);const ww=w*1.3*(1-u*.9),na=p.clone().addScaledVector(side,ww),nb=p.clone().addScaledVector(side,-ww);quad(pa,pb,na,nb,c,V(dir.x*.3,1,dir.z*.3).normalize());pa=na;pb=nb}}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return g}
-function caneFields(){const pts=[],step=LOW()?5.2:3.9;for(let x=-113;x<=113;x+=step)for(let z=-113;z<=112;z+=step){const px=x+R(-1,1),pz=z+R(-1,1);if((Math.abs(px)<15&&pz>90)||Math.abs(pz-80)<9||(Math.abs(px-113)<10&&Math.abs(pz)<9)||pathDist(px,pz)<4.6||!clear(px,pz,2.4)||OCAMS[5].some(([cx,cz,tx,tz])=>Math.hypot(px-tx,pz-tz)<12||Math.hypot(px-cx,pz-cz)<6||Math.hypot(px-(cx+tx)/2,pz-(cz+tz)/2)<7))continue;pts.push([px,pz,R(.85,1.18)])}
+function caneFields(){const pts=[],step=LOW()?5.4:4.2;for(let x=-113;x<=113;x+=step)for(let z=-113;z<=112;z+=step){const px=x+R(-1,1),pz=z+R(-1,1);if((Math.abs(px)<15&&pz>90)||Math.abs(pz-80)<9||(Math.abs(px-113)<10&&Math.abs(pz)<9)||pathDist(px,pz)<4.6||!clear(px,pz,2.4)||OCAMS[5].some(([cx,cz,tx,tz])=>Math.hypot(px-tx,pz-tz)<12||Math.hypot(px-cx,pz-cz)<6||Math.hypot(px-(cx+tx)/2,pz-(cz+tz)/2)<7))continue;pts.push([px,pz,R(.85,1.18)])}
  const mt=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,envMapIntensity:.15,side:THREE.DoubleSide});const m=baked(mt,'cane',wind),geos=[caneClump(),caneClump(),caneClump()],o=new THREE.Object3D();
- const cells={};pts.forEach((p,i)=>(cells[Math.floor(p[0]/56)+':'+Math.floor(p[1]/56)+':'+i%3]||=[]).push(p));
- for(const[key,list]of Object.entries(cells)){const geo=geos[+key.split(':')[2]].clone(),im=new THREE.InstancedMesh(geo,m,list.length),bb=new THREE.Box3();list.forEach(([x,z,s],i)=>{o.position.set(x,0,z);o.rotation.set(0,R(0,6.3),0);o.scale.set(1,s,1);o.updateMatrix();im.setMatrixAt(i,o.matrix);bb.expandByPoint(V(x-5,0,z-5));bb.expandByPoint(V(x+5,13,z+5))});geo.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());im.userData={cull:true,box:bb};im.receiveShadow=HQ();scene.add(im)}}
+ const cells={};pts.forEach((p,i)=>(cells[Math.floor(p[0]/38)+':'+Math.floor(p[1]/38)+':'+i%3]||=[]).push(p));
+ for(const[key,list]of Object.entries(cells)){const geo=geos[+key.split(':')[2]].clone(),im=new THREE.InstancedMesh(geo,m,list.length),bb=new THREE.Box3();list.forEach(([x,z,s],i)=>{o.position.set(x,0,z);o.rotation.set(0,R(0,6.3),0);o.scale.set(1,s,1);o.updateMatrix();im.setMatrixAt(i,o.matrix);bb.expandByPoint(V(x-5,0,z-5));bb.expandByPoint(V(x+5,13,z+5))});geo.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());im.userData={cull:true,box:bb,far:LOW()?65:HQ()?100:82};im.receiveShadow=false;scene.add(im)}}
 function sugarcane(){
  for(const l of CPATH)for(let i=1;i<l.length;i++){const[ax,az]=l[i-1],[bx,bz]=l[i],L=Math.hypot(bx-ax,bz-az);box(scene,5.4,.1,L+3,0x6a4a2c,(ax+bx)/2,.08+(i%3)*.006,(az+bz)/2,{surf:'gravel'}).rotation.y=Math.atan2(bx-ax,bz-az)}
  /* river and plank bridge */
@@ -830,80 +792,123 @@ function shell(M){for(const rm of M.R){const[n,x0,z0,x1,z1,st]=rm;floorPlane(x0,
 const IDOORS=list=>list.map(([n,x,z,r])=>[n,'door',x,z,'O',r]);
 const ILAMPS=list=>list.map(([x,z],i)=>[`Lamp stand ${i+1}`,'lantern',x,z,'L',0]);
 const icams=list=>list.map(([name,x,z,tx,tz])=>{const cam=new THREE.PerspectiveCamera(74,ASP(),.5,300);cam.position.set(x,13,z);cam.lookAt(tx,1,tz);cam.updateMatrixWorld();return{name,x,z,tx,tz,wall:true,cam,jam:0}});
+const HGAP={'z94':[[0,24]],'z-48':[[-10,24],[82,14]],'z-16':[[-78,14]],'z36':[[-78,14],[0,22]],'z12':[[76,14]],'z56':[[76,14]],'x-52':[[-72,16],[-30,14],[10,18]],'x60':[[-76,14]],'x44':[[-18,18],[24,12],[46,14],[76,14]],'x-44':[[66,16]]};
+/* move a point from the old room layout into the new one, staying clear of the walls */
+function remap(x,z,table){const i=x<-36?0:x>36?2:1,j=z<-40?0:z>28?2:1,ox=[-104,-36,36,104],oz=[-104,-40,28,94],t=table[j*3+i],fit=(v,a,b,c,d)=>Math.round(Math.max(c+4,Math.min(d-4,c+(v-a)/(b-a)*(d-c))));return[fit(x,ox[i],ox[i+1],t[0],t[2]),fit(z,oz[j],oz[j+1],t[1],t[3])]}
 const G9={'z-104':[],'z94':[[0,24]],'z-40':[[-70,14],[0,20],[70,14]],'z28':[[-70,14],[0,20],[70,14]],'x-36':[[-72,14],[-6,18],[61,14]],'x36':[[-72,14],[-6,18],[61,14]]};
 const rs=(wall,dado,trim,floor,light,extra={})=>Object.assign({wall,dado,trim,floor,light,ceil:0x3a2818,beam:0x4a2c14},extra);
 
 /* ---------- Rani Haveli ---------- */
 const HROOM=[
- ['Library',-104,-104,-36,-40,rs(0x1f5040,0x4a2c14,0xb8862a,['plank',0x5a3418,0x2a1608],0xffb060,{arch:true,dh:5,dsurf:'wood'})],
- ['Darbar Hall',-36,-104,36,-40,rs(0x8a1818,0x3a0808,0xd8a830,['diamond',0xd8d0c0,0x201818],0xffc060,{arch:true,lamp:'chand',ceil:0x5a1c10,beam:0xa8782a,lamps:[[-16,-80],[16,-80],[0,-56]]})],
- ["Rani's Bedchamber",36,-104,104,-40,rs(0x46306a,0x241438,0xd8b0b8,['medal',0x8a4a5a,0x3a1a30],0xd090ff,{arch:true,ceil:0x241838})],
- ['Baithak',-104,-40,-36,28,rs(0xc08a20,0x0f5a58,0x5c2a10,['check',0x9a3a20,0xc8a060],0xffa040,{arch:true,lamp:'chand'})],
- ['Aangan Courtyard',-36,-40,36,28,rs(0xcfc6b0,0x7a9a88,0x8a6a48,['check',0x4a6a5a,0xb8b8a8],0x90b8ff,{arch:true,sky:true,li:.9,lamps:[[-24,-28],[24,16,1]]})],
- ['Dining Hall',36,-40,104,28,rs(0x1a6070,0x0a2a34,0xc9a227,['slab',0xa85030,0x5a2410],0xffb870,{arch:true,lamps:[[56,-6],[84,-6]]})],
- ['Rasoi Kitchen',-104,28,-36,94,rs(0x8a4428,0x1c140e,0x3a2210,['slab',0x6a6a64,0x34342e],0xff6a20,{surf:'brick',dsurf:'stone',ceil:0x14100c})],
- ['Deodi Entrance',-36,28,36,94,rs(0xc4605a,0x6a2030,0xf0e0c0,['check',0x201c1c,0xd8c8a8],0xffd090,{arch:true,lamps:[[-18,54],[18,76,1]]})],
- ['Puja Ghar',36,28,104,94,rs(0xe07818,0xa81c10,0xd8a830,['diamond',0x8a1c10,0xe0a030],0xff8a20,{arch:true})]];
+ ['Library',-104,-104,-52,-16,rs(0x1f5040,0x4a2c14,0xb8862a,['plank',0x5a3418,0x2a1608],0xffb060,{arch:true,dh:5,dsurf:'wood'})],
+ ['Darbar Hall',-52,-104,60,-48,rs(0x8a1818,0x3a0808,0xd8a830,['diamond',0xd8d0c0,0x201818],0xffc060,{arch:true,lamp:'chand',ceil:0x5a1c10,beam:0xa8782a,lamps:[[-16,-80],[16,-80],[0,-56]]})],
+ ["Rani's Bedchamber",60,-104,104,-48,rs(0x46306a,0x241438,0xd8b0b8,['medal',0x8a4a5a,0x3a1a30],0xd090ff,{arch:true,ceil:0x241838})],
+ ['Baithak',-104,-16,-52,36,rs(0xc08a20,0x0f5a58,0x5c2a10,['check',0x9a3a20,0xc8a060],0xffa040,{arch:true,lamp:'chand'})],
+ ['Aangan Courtyard',-52,-48,44,36,rs(0xcfc6b0,0x7a9a88,0x8a6a48,['check',0x4a6a5a,0xb8b8a8],0x90b8ff,{arch:true,sky:true,li:.9,lamps:[[-30,-30],[20,18,1]]})],
+ ['Dining Hall',44,-48,104,12,rs(0x1a6070,0x0a2a34,0xc9a227,['slab',0xa85030,0x5a2410],0xffb870,{arch:true,lamps:[[60,-18],[88,-18]]})],
+ ['Rasoi Kitchen',-104,36,-44,94,rs(0x8a4428,0x1c140e,0x3a2210,['slab',0x6a6a64,0x34342e],0xff6a20,{surf:'brick',dsurf:'stone',ceil:0x14100c})],
+ ['Deodi Entrance',-44,36,44,94,rs(0xc4605a,0x6a2030,0xf0e0c0,['check',0x201c1c,0xd8c8a8],0xffd090,{arch:true,lamps:[[-18,54],[18,76,1]]})],
+ ['Puja Ghar',44,56,104,94,rs(0xe07818,0xa81c10,0xd8a830,['diamond',0x8a1c10,0xe0a030],0xff8a20,{arch:true})],
+ ['Zenana Room',44,12,104,56,rs(0x8a2a5a,0x3a1030,0xd8a830,['diamond',0xc8a8a0,0x6a2038],0xff90b0,{arch:true})]];
+/* everything a block builds is shifted with its room */
+function moved(dx,dz,fn){const a=scene.children.length,b=solids.length,c=OCC.length;fn();for(const o of scene.children.slice(a)){o.position.x+=dx;o.position.z+=dz}for(const q of solids.slice(b)){q[0]+=dx;q[1]+=dx;q[2]+=dz;q[3]+=dz}for(const q of OCC.slice(c)){q[0]+=dx;q[1]+=dx;q[4]+=dz;q[5]+=dz}}
 function haveli(){const M=IND[2];shell(M);
- for(const[x,z,r]of[[-103,-84,1.5708],[-103,-60,1.5708],[103,-84,-1.5708],[-103,8,1.5708],[103,6,-1.5708],[-103,48,1.5708],[103,76,-1.5708],[-70,-103,0],[70,-103,0],[0,-103,0],[-70,93,3.1416],[70,93,3.1416]])free(x,z,5)&&nightWin(x,z,r,true,0x8a6a48);
- /* courtyard: fountain, tulsi, carved columns, hanging cloth */
+ for(const[x,z,r]of[[-103,-84,1.5708],[-103,-30,1.5708],[103,-90,-1.5708],[-103,8,1.5708],[103,-4,-1.5708],[-103,64,1.5708],[103,76,-1.5708],[-78,-103,0],[82,-103,0],[4,-103,0],[-74,93,3.1416],[70,93,3.1416]])free(x,z,5)&&nightWin(x,z,r,true,0x8a6a48);
+ moved(-4,0,()=>{
+/* courtyard: fountain, tulsi, carved columns, hanging cloth */
  lathe(scene,[[6,0],[6.6,1.6],[5.6,1.6],[5,.5],[1,.5],[.8,3.4],[2.6,4.1],[0,4.1]],0xd8d0c0,0,0,-6,{surf:'stone'});cyl(scene,5.5,5.5,.1,0x103858,0,1.2,-6,{emissive:0x041828});solid(0,-6,12,12,4);
  for(const x of[-22,22])for(const z of[-26,14])pillar(x,z);for(const x of[-20,20]){pillar(x,58);pillar(x,-74)}
  for(const[x,z]of[[-28,-12],[28,-2],[-18,22]])if(free(x,z,5))banana(x,z);
- /* darbar: dais, throne, banners */
+ });
+ moved(4,0,()=>{
+/* darbar: dais, throne, banners */
  bev(scene,30,1.2,12,0x6a4a3a,0,.6,-97,{surf:'stone'});carpet(0,-97,24,9,0x7a1616);solid(0,-97,30,12,1.4);bev(scene,5,1.6,4,0xb8862a,0,2.4,-98,{metalness:.7});bev(scene,5,7,1,0xb8862a,0,5,-100.2,{metalness:.7});bev(scene,3.6,4.4,.5,0x7a1616,0,5.2,-99.5,{surf:'cloth'});carpet(0,-66,10,48,0xb01e2e);
  for(const x of[-24,-12,12,24]){box(scene,5,9,.2,x%24?0x1a3a7a:0xc87818,x,9,-102.6,{surf:'cloth'});ball(scene,.8,0xd8b020,x,9,-102.4,{metalness:.9})}
- /* bedchamber */
+ });
+ moved(5,0,()=>{
+/* bedchamber */
  for(const x of[76,86])for(const z of[-98,-88]){rod(scene,[x,0,z],[x,9,z],.3,0x4a2c14,{surf:'wood'});ball(scene,.45,0xc9a227,x,9.3,z,{metalness:.9})}bev(scene,11,1.6,11,0x4a2c14,81,1.4,-93,{surf:'wood'});bev(scene,10,.8,10,0xb02858,81,2.5,-93,{surf:'cloth'});box(scene,11,.3,11,0x7a1c58,81,9,-93,{surf:'cloth'});for(const s of[-5.4,5.4])box(scene,.15,6.4,4,0xd87898,81+s,5.8,-96,{surf:'cloth'});solid(81,-93,11,11,5);carpet(66,-68,18,14,0x5a1c58);
- /* library */
+ });
+ moved(0,0,()=>{
+/* library */
  for(const x of[-92,-76,-60])shelf(x,-100.5,12,false);for(const z of[-86,-68])shelf(-100.5,z,13,true);table(-68,-72,12,6);carpet(-68,-72,20,14,0x16483a);
- /* baithak */
+ });
+ moved(-8,15.5,()=>{
+/* baithak */
  carpet(-70,-6,30,24,0x8a1c22);for(const z of[-30,18]){bev(scene,18,1.6,5,0x4a2c14,-78,.8,z,{surf:'wood'});bev(scene,17,.6,4.6,0xe8dcc0,-78,1.9,z,{surf:'cloth'});for(const x of[-85,-71])cyl(scene,.9,.9,4,z<0?0x1a7a68:0xb01e2e,x,3,z,{surf:'cloth'}).rotation.x=Math.PI/2;solid(-78,z,18,5,3)}
- /* dining */
+ });
+ moved(4,-12,()=>{
+/* dining */
  table(70,-6,34,8);for(let x=56;x<=84;x+=7){for(const z of[-12.5,.5]){SHAPES_AT('kursi',x,z,z<-6?0:Math.PI);solid(x,z,2.4,2.4,3)}cyl(scene,.9,.9,.12,0xc9a227,x,3.4,-6,{metalness:.9});cyl(scene,.3,.22,.8,0xc9a227,x+1.4,3.7,-7,{metalness:.9})}carpet(70,-6,48,22,0x3a1a5a);
- /* kitchen */
+ });
+ moved(0,0,()=>{
+/* kitchen */
  for(const x of[-96,-86,-76]){bev(scene,6,3,4,0x8a4a32,x,1.5,90,{surf:'brick'});ball(scene,.7,0xff5010,x,1.2,87.9,{emissive:0xa02800});lathe(scene,[[.6,0],[1.6,.8],[1.5,1.8],[1,2]],0x333333,x,3,90,{metalness:.7});solid(x,90,6,4,3)}for(const z of[40,48,56]){lathe(scene,[[0,0],[1.4,0],[2.1,1.6],[1.6,3],[.9,3.4],[1.1,3.8],[0,3.8]],0xa85a30,-100,0,z);solid(-100,z,4,4,3)}table(-66,56,14,5);
- /* puja: altar, bells, rows of diyas */
- bev(scene,16,2,6,0xe8dcc0,70,1,90,{surf:'stone'});for(let i=0;i<3;i++)bev(scene,9-i*2.4,1.2,3-i*.6,0xd8a830,70,2.6+i*1.2,91,{metalness:.7});for(let i=-6;i<=6;i+=2){cyl(scene,.4,.25,.3,0x8a3f28,70+i,2.2,87.6);ball(scene,.18,0xffa020,70+i,2.6,87.6,{emissive:0xc86000})}for(let x=52;x<=88;x+=9){rod(scene,[x,16,80],[x,11.5,80],.05,0x555555);lathe(scene,[[.7,0],[.5,.3],[.35,.9],[0,1.1]],0xc9a227,x,10.4,80,{metalness:.9})}solid(70,90,16,6,4);carpet(70,62,26,26,0xc8501a);
- let k=1;for(const[x,y,z,r]of[[-102.6,9,-20,1.5708],[102.6,9,-72,-1.5708],[102.6,9,-30,-1.5708],[-20,9,-102.6,0],[-35,9,-22,1.5708],[35,9,10,-1.5708],[-35,9,44,1.5708],[35,9,44,-1.5708],[-58,9,-102.6,0],[58,9,-102.6,0]])painting(x,y,z,r,k++*3)}
+ });
+ moved(4,0,()=>{
+/* puja: altar, bells, rows of diyas */
+ bev(scene,16,2,6,0xe8dcc0,70,1,90,{surf:'stone'});for(let i=0;i<3;i++)bev(scene,9-i*2.4,1.2,3-i*.6,0xd8a830,70,2.6+i*1.2,91,{metalness:.7});for(let i=-6;i<=6;i+=2){cyl(scene,.4,.25,.3,0x8a3f28,70+i,2.2,87.6);ball(scene,.18,0xffa020,70+i,2.6,87.6,{emissive:0xc86000})}for(let x=52;x<=88;x+=9){rod(scene,[x,16,80],[x,11.5,80],.05,0x555555);lathe(scene,[[.7,0],[.5,.3],[.35,.9],[0,1.1]],0xc9a227,x,10.4,80,{metalness:.9})}solid(70,90,16,6,4);carpet(70,70,26,20,0xc8501a);
+ });
+ /* zenana: the women's room */
+ carpet(74,34,36,28,0x6a1a48);bev(scene,12,1.4,6,0x4a2c14,88,.7,20,{surf:'wood'});bev(scene,11,.7,5.4,0xd87898,88,1.7,20,{surf:'cloth'});solid(88,20,12,6,2.4);shelf(100.5,44,10,true);for(const x of[54,62])box(scene,4,9,.2,0xb02858,x,9,13.2,{surf:'cloth'});
+ let k=1;for(const[x,y,z,r]of[[-102.6,9,-40,1.5708],[102.6,9,-76,-1.5708],[102.6,9,-30,-1.5708],[-20,9,-102.6,0],[-50.6,9,-4,1.5708],[42.6,9,4,-1.5708],[-42.6,9,48,1.5708],[42.6,9,62,-1.5708],[-30,9,-102.6,0],[34,9,-102.6,0]])painting(x,y,z,r,k++*3)}
 
 /* ---------- Rampur Junction, inside the station ---------- */
 const sroom=(wall,dado,trim,floor,light,extra)=>rs(wall,dado,trim,floor,light,Object.assign({ceil:0x3a3a3c,beam:0x2a4a40,csurf:'metal'},extra));
 const SROOM=[
- ['Platform No. 1',-104,-104,104,-40,sroom(0x9a3c28,0x2a2a2a,0xd8ccb0,['slab',0x7a7670,0x3c3a36],0xffa850,{surf:'brick',dsurf:'stone',dh:3,lamps:[[-70,-50],[-24,-50],[24,-50,1],[70,-50],[-48,-80],[48,-80]]})],
- ['Waiting Hall',-104,-40,-36,28,sroom(0x6aa0a8,0x1c4a58,0xe8e0c8,['check',0xc8c0a8,0x3a6a70],0xbfe8ff,{lamp:'tube',lamps:[[-84,-6],[-56,-6,1]]})],
- ['Concourse',-36,-40,36,28,sroom(0xe0cfa0,0x6a1a18,0x5c3d1c,['diamond',0xb89868,0x5a2018],0xffd8a0,{arch:true,lamps:[[-18,-16],[18,8]]})],
- ['Ticket Ghar',36,-40,104,28,sroom(0xc89018,0x5a3418,0x2a1608,['plank',0x6a4a28,0x2a1a0c],0xffc860,{dsurf:'wood',dh:5})],
- ['Railway Canteen',-104,28,-36,94,sroom(0x4a7a3a,0xd8d0b8,0x8a2a18,['check',0x8a2a18,0xd8c8a0],0xffb060,{dsurf:'tiles',dh:5.5})],
- ['Main Entrance',-36,28,36,94,sroom(0xa8502e,0x3a1c10,0xe8dcc0,['slab',0x8a7a68,0x4a3c30],0xffa040,{arch:true,surf:'brick',lamps:[[-18,58],[18,76]]})],
- ['Parcel Office',36,28,104,94,sroom(0x6a6e78,0x1a2a58,0xd8a830,['slab',0x5a5854,0x2c2a28],0xd8e8ff,{lamp:'tube',li:.8})]];
-function railMap(){const M=IND[3];shell(M);
- /* tracks and the waiting train */
- floorPlane(-103,-100,103,-60,'slab',0x2a241e,0x14100c);scene.children[scene.children.length-1].position.y=.2;
- for(const t of[-90,-70]){for(let x=-102;x<=102;x+=3.5)box(scene,1,.3,9,0x4a3018,x,.35,t,{surf:'wood'});for(const s of[-2.4,2.4])box(scene,206,.4,.4,0x999999,0,.7,t+s,{metalness:.9})}
- for(const x of[-48,-16,16])coach(x,-90);solid(0,-70,206,8,2);box(scene,206,.6,1.6,0x8b8275,0,.3,-59,{surf:'stone'});box(scene,206,.1,.9,0xffd000,0,.66,-57.8,{emissive:0x302400});
- for(let x=-78;x<=78;x+=26){ironColumn(x,-56);box(scene,.3,.3,62,0x2a4a40,x,15.4,-72,{surf:'metal'});for(let z=-100;z<-44;z+=8)rod(scene,[x,15.4,z],[x,13.6,z+4],.1,0x2a4a40),rod(scene,[x,13.6,z+4],[x,15.4,z+8],.1,0x2a4a40);box(scene,.3,.3,56,0x2a4a40,x,13.6,-72,{surf:'metal'})}
- for(const x of[-52,52]){for(const s of[-3,3])rod(scene,[x+s,16,-50],[x+s,12.6,-50],.06,0x222222);panel(x,11.4,-50,0,9,2.2,'pf'+x,words('#e8b818','#181008',[x<0?'PLATFORM 1  ◄':'►  RAMPUR JN.'],64))}
- for(const x of[-78,-22,24,60])benchRow(x,-46);
- for(const[x,z]of[[-94,-48],[66,-51],[90,-44]]){if(!free(x,z,5))continue;box(scene,5,.3,3,0x6b4a2a,x,1.4,z,{surf:'wood'});bev(scene,3,1.6,2.2,0x4a2c14,x-.6,2.4,z,{surf:'wood'});bev(scene,2,1.2,1.8,0x8a6a45,x+1.4,2.2,z,{surf:'cloth'});bev(scene,1.6,1,1.6,0x2e5d8c,x-.4,3.7,z);solid(x,z,5,3,4)}
- /* concourse: clock column, departure board */
- cyl(scene,1.1,1.3,9,0x2a4a40,0,4.5,-6,{surf:'metal'});box(scene,4.4,4.4,4.4,0x2a4a40,0,11,-6,{surf:'metal'});for(let k=0;k<4;k++){const g=grp(Math.sin(k*1.5708)*2.3,-6+Math.cos(k*1.5708)*2.3,k*1.5708);clockFace(g,0,11,0)}ring(scene,3.4,.5,0x5c3d1c,0,1.6,-6).rotation.x=Math.PI/2;solid(0,-6,8,8,12);
- panel(-35,9,-24,1.5708,15,7,'dep',words('#0a0e0a','#ffb030',['DEPARTURES','12001  DELHI      LATE','54032  VARANASI   --:--','00000  ????????   3:00','PLATFORM 1'],32),0x222222);
- for(const x of[-17,17])for(const z of[-27,12])ironColumn(x,z,0x6a1a18);
- /* waiting hall */
- for(const z of[-24,-12,6])for(const x of[-90,-74,-58])benchRow(x,z);panel(-102.5,8.5,-14,1.5708,12,6,'rmap',words('#d8cca0','#3a1408',['INDIAN RAILWAYS','RAMPUR ━━ DELHI ━━ PUNE','DO NOT SLEEP AT NIGHT'],34));for(const x of[-84,-56])ceilFan(x,8);
- /* ticket office: counter with grilles */
- box(scene,28,3.6,2.4,0x6b4a2a,74,1.8,-18,{surf:'wood'});box(scene,29,.3,3.2,0xd8ccb0,74,3.75,-18,{surf:'stone'});for(let x=60;x<=88;x+=1)rod(scene,[x,3.9,-18],[x,9.5,-18],.07,0x1a1a1a);for(let x=60;x<=88;x+=7)box(scene,.5,6,.5,0x4a2c14,x,6.8,-18,{surf:'wood'});box(scene,28.6,1.2,.8,0x4a2c14,74,10,-18,{surf:'wood'});solid(74,-18,28,2.6,9);panel(74,11.6,-17.4,0,12,1.8,'tkt',words('#10281c','#f0e0b0',['TICKET WINDOW 1 - 2 - 3'],36));
- for(const x of[64,78]){table(x,-28,6,3);bev(scene,2,1.4,1.2,0x2a2a2a,x,3.9,-28)}for(const x of[52,70,88])shelf(x,26,10,false);
- /* canteen */
- box(scene,26,3.4,3,0x8a2a18,-80,1.7,88,{surf:'wood'});box(scene,27,.3,3.8,0xd8ccb0,-80,3.55,88,{surf:'stone'});solid(-80,88,26,3.4,3.7);for(const x of[-89,-85]){lathe(scene,[[0,0],[1,.2],[1.3,1],[.8,1.8],[0,2]],0xc9a227,x,3.7,88,{metalness:.8})}for(let i=-6;i<=6;i+=1.5)cyl(scene,.28,.22,.6,0xd8d0b8,-76+i,4,87.6);
- panel(-80,9.5,92.4,3.1416,16,5,'menu',words('#14241a','#f0e8c0',['CHAI  ₹5      SAMOSA  ₹8','POORI SABZI  ₹20','NO SERVICE AFTER MIDNIGHT'],30));
- for(const x of[-86,-62])for(const z of[46,66])if(free(x,z,8)){cyl(scene,2.6,2.6,.3,0x6b4a2a,x,3,z,{surf:'wood'});rod(scene,[x,0,z],[x,3,z],.3,0x333333);for(const s of[-4,4]){cyl(scene,.9,.9,.3,0x8a5a2b,x+s,1.8,z,{surf:'wood'});rod(scene,[x+s,0,z],[x+s,1.8,z],.2,0x333333)}solid(x,z,5,5,3)}
- /* entrance hall: ticket barrier and posters */
- for(const x of[-16,-8,8,16]){for(const z of[66,74])rod(scene,[x,0,z],[x,3.4,z],.22,0xbbbbbb,{metalness:.8});rod(scene,[x,3.4,66],[x,3.4,74],.18,0xbbbbbb);solid(x,70,.8,8,3.4)}panel(-35,8,48,1.5708,9,6,'sbi',words('#1a3a7a','#ffffff',['SWACHH BHARAT','KEEP THE STATION','CLEAN'],44));panel(35,8,48,-1.5708,9,6,'mis',words('#d8cca0','#7a0a0a',['MISSING','HAVE YOU SEEN','THE NIGHT PORTER?'],44));
+ ['Parcel Office',-104,40,-40,94,sroom(0x6a6e78,0x1a2a58,0xd8a830,['slab',0x5a5854,0x2c2a28],0xd8e8ff,{lamp:'tube',li:.9})],
+ ['Ticket Hall',-40,40,24,94,sroom(0xa8502e,0x3a1c10,0xe8dcc0,['diamond',0xb89868,0x5a2018],0xffc080,{arch:true,surf:'brick',lamps:[[-20,70],[10,54]]})],
+ ['Waiting Room',24,40,104,94,sroom(0x6aa0a8,0x1c4a58,0xe8e0c8,['check',0xc8c0a8,0x3a6a70],0xbfe8ff,{lamp:'tube',lamps:[[48,66],[82,66,1]]})],
+ ['Platform 1',-104,16,104,40],['Platform 2-3',-104,-34,104,-2],['Platform 4',-104,-80,104,-56]];
+/* height of the foot overbridge at a point (the tracks below it cannot be walked) */
+function groundY(x,z){if(sel.ch!==3)return 0;if(x>=44&&x<=56){if(z>=34||z<=-74)return 0;return z>16?8*(34-z)/18:z<-56?8*(z+74)/18:8}if(z>-24&&z<-12){if(x>56&&x<74)return 8*(74-x)/18;if(x>26&&x<44)return 8*(x-26)/18}return 0}
+function wallSeg(x0,z0,x1,z1,col,h=12,surf='brick'){const w=x1-x0,d=z1-z0;box(scene,w,h,d,col,x0+w/2,h/2,z0+d/2,{surf});solid(x0+w/2,z0+d/2,w,d,h);OCC.push([x0,x1,0,h,z0,z1])}
+function footBridge(){const C=0x3a5a68,m={surf:'metal'};
+ /* stairs: two main flights and two down to the island platform */
+ for(let i=0;i<12;i++){const y=8*(i+.5)/12,t=(i+.5)*1.5;box(scene,12,.5,1.6,0x8b8275,50,y-.3,34-t,{surf:'stone'});box(scene,12,.5,1.6,0x8b8275,50,y-.3,-74+t,{surf:'stone'});box(scene,1.6,.5,12,0x8b8275,74-t,y-.3,-18,{surf:'stone'});box(scene,1.6,.5,12,0x8b8275,26+t,y-.3,-18,{surf:'stone'})}
+ box(scene,12,.6,72,0x6a6a66,50,7.6,-20,{surf:'metal'});for(const z of[10,0,-36,-52])for(const x of[45,55])rod(scene,[x,0,z],[x,7.4,z],.4,C,m);
+ for(const x of[44,56]){for(let z=34;z>=-74;z-=4){if(x===56&&z<-12&&z>-24||x===44&&z<-12&&z>-24)continue;const y=groundY(50,z);rod(scene,[x,y,z],[x,y+3.4,z],.14,C,m)}for(const[za,zb]of[[34,16],[16,-12],[-24,-56],[-56,-74]])rod(scene,[x,groundY(50,za)+3.4,za],[x,groundY(50,zb)+3.4,zb],.2,C,m)}
+ for(const z of[-12,-24])for(const[xa,xb]of[[26,44],[56,74]]){rod(scene,[xa,groundY(xa+.1,-18)+3.4,z],[xb,groundY(xb-.1,-18)+3.4,z],.2,C,m);solid((xa+xb)/2,z,18,.6,3)}
+ /* railings you cannot cross */
+ for(const x of[43.6,56.4])for(const[za,zb]of[[-74,-24],[-12,34]])solid(x,(za+zb)/2,.6,zb-za,3);
+ panel(50,11.5,34.4,0,11,2.2,'fob',words('#e8b818','#181008',['PLATFORM 2 · 3 · 4'],40))}
+/* a coach standing at platform 1 that you can walk through */
+function trainCar(x0,x1){const red=0x8a2a20,mid=(x0+x1)/2,L=x1-x0;box(scene,L,.3,14,0x4a4440,mid,.2,7,{surf:'metal'});box(scene,L,.7,14.6,0x8a2020,mid,12.4,7,{surf:'metal'});
+ const side=(z,gaps)=>{let p=x0;for(const[c,g]of[...gaps,[x1,0]]){const q=Math.min(x1,c-g/2);if(q-p>.2){const w=q-p,c2=(p+q)/2;box(scene,w,4.4,.5,red,c2,2.2,z,{surf:'metal'});box(scene,w,.6,.55,0xe8c020,c2,4.6,z);box(scene,w,3.4,.5,red,c2,10.5,z,{surf:'metal'});for(let v=p+.3;v<q;v+=3.6)box(scene,.6,4,.5,red,v,6.8,z,{surf:'metal'});for(const y of[5.8,6.8,7.8])box(scene,w,.1,.1,0x999999,c2,y,z);solid(c2,z,w,.6,4);OCC.push([p,q,0,4.4,z-.3,z+.3])}p=c+g/2}};
+ side(14,[[x0+5,7],[x1-5,7]]);side(0,[]);
+ for(const x of[x0,x1])for(const[za,zb]of[[0,4],[10,14]]){box(scene,.5,12,zb-za,red,x,6,(za+zb)/2,{surf:'metal'});solid(x,(za+zb)/2,.6,zb-za,4)}
+ for(let x=x0+10;x<x1-9;x+=8){box(scene,4.6,.6,3.4,0x2e5d8c,x,2,2.4,{surf:'cloth'});box(scene,4.6,3,.5,0x2e5d8c,x,3.6,.8,{surf:'cloth'});box(scene,4.6,.3,3,0x2e5d8c,x,8.6,2,{surf:'cloth'});solid(x,2.4,4.6,3.4,2.4)}
+ roomLamp(mid,7,0xfff0c8,.9,x0<-60,'tube')}
+function railMap(){const M=IND[3];shell({R:SROOM.slice(0,3),gaps:M.gaps});
+ floorPlane(-104,16,104,40,'slab',0x7a7670,0x3c3a36);floorPlane(-104,-34,104,-2,'slab',0x86786a,0x40382e);floorPlane(-104,-80,104,-56,'slab',0x6e6a66,0x343230);
+ for(const[z0,z1]of[[-2,16],[-56,-34],[-104,-80]])floorPlane(-104,z0,104,z1,'slab',0x2a241e,0x14100c);
+ /* rails, sleepers and yellow platform edges */
+ for(const t of[7,-45,-90]){for(let x=-102;x<=102;x+=3.5){if(t===7&&x<0&&x>-86)continue;box(scene,1,.3,10,0x4a3018,x,.3,t,{surf:'wood'})}for(const d of[-3,3])box(scene,206,.3,.4,0x999999,0,.45,t+d,{metalness:.9})}
+ for(const z of[16.6,-2.6,-33.4,-56.6,-79.4])box(scene,206,.1,.9,0xffd000,0,.3,z,{emissive:0x302400});
+ /* you cannot step onto the line: cross by the bridge */
+ for(const[x0,x1]of[[-104,-84],[0,44],[56,104]])solid((x0+x1)/2,7,x1-x0,18,3);
+ for(const[x0,x1]of[[-104,44],[56,104]])solid((x0+x1)/2,-45,x1-x0,22,3);
+ solid(0,-92,208,24,3);
+ trainCar(-84,-42);trainCar(-42,0);for(const x of[-70,-34,26,80])coach(x,-92);
+ footBridge();
+ /* boundary walls */
+ wallSeg(-105,-104,-103,40,0x8a4a32);wallSeg(103,-104,105,40,0x8a4a32);wallSeg(-104,-105,104,-103,0x8a4a32,14);
+ /* tin roofs on iron posts */
+ for(const[z,x0,x1]of[[28,-100,20],[28,78,100],[-18,-100,20],[-18,80,100],[-68,-100,34],[-68,66,100]]){box(scene,x1-x0,.35,13,0x6a7078,(x0+x1)/2,15.4,z,{surf:'metal'});for(let x=x0+4;x<x1;x+=24){ironColumn(x,z-5.5)}}
+ for(const[x,z,f]of[[-66,30],[-22,28],[14,26],[86,28],[-64,-18],[-16,-20,1],[88,-18],[-54,-68],[4,-68],[84,-68,1]])roomLamp(x,z,f?0xffc070:0xffd8a0,1.3,!!f);
+ for(const[x,z]of[[-52,38],[20,-4],[-44,-32],[-20,-58],[80,-58]]){for(const d of[-5,5])rod(scene,[x+d,0,z],[x+d,9,z],.2,0x333333);panel(x,9.5,z,0,11,3,'wr',words('#e8b818','#181008',['वर्धा जंक्शन','WARDHA JN.'],60))}
+ for(const[x,z]of[[-30,37],[8,37],[-80,-22],[-40,-22],[8,-30],[-60,-60],[20,-60]])benchRow(x,z);
+ /* platform stalls */
+ for(const[x,z,n]of[[-30,-6,'CHAI · NASHTA'],[84,-30,'BOOK STALL'],[36,-60,'ORANGE BARFI']]){if(!free(x,z,7))continue;box(scene,9,3.4,4,0x8a2a18,x,1.7,z,{surf:'wood'});box(scene,10,.4,5,0xc8a018,x,9,z,{surf:'metal'});for(const d of[-4.4,4.4])rod(scene,[x+d,0,z],[x+d,9,z],.2,0x333333);panel(x,7.6,z+1.8,0,8,1.6,'st'+x,words('#10281c','#f0e0b0',[n],34));solid(x,z,9,4,4)}
+ /* ticket hall */
+ box(scene,22,3.6,2.4,0x6b4a2a,-24,1.8,58,{surf:'wood'});box(scene,23,.3,3.2,0xd8ccb0,-24,3.75,58,{surf:'stone'});for(let x=-35;x<=-13;x+=1.1)rod(scene,[x,3.9,58],[x,9,58],.07,0x1a1a1a);solid(-24,58,22,2.6,9);panel(-24,10.4,58.4,0,14,2,'tkt',words('#10281c','#f0e0b0',['TICKET WINDOW'],40));
+ panel(-39,9,82,1.5708,15,7,'dep',words('#0a0e0a','#ffb030',['WARDHA JN. ARRIVALS','NAGPUR        LATE','BHUSAWAL      --:--','00000 ??????  3:00','PLATFORM 1'],32),0x222222);
+ for(const x of[-16,16]){for(const z of[76,86])rod(scene,[x,0,z],[x,3.4,z],.22,0xbbbbbb,{metalness:.8});rod(scene,[x,3.4,76],[x,3.4,86],.18,0xbbbbbb);solid(x,81,.8,10,3.4)}
+ /* waiting room */
+ for(const z of[56,68,82])for(const x of[40,62,86])benchRow(x,z);for(const x of[46,82])ceilFan(x,66);panel(102.5,8.5,68,-1.5708,12,6,'rmap',words('#d8cca0','#3a1408',['CENTRAL RAILWAY','NAGPUR ━ WARDHA ━ PUNE','DO NOT SLEEP AT NIGHT'],34));
  /* parcel office */
- for(const x of[52,68,84])shelf(x,92,12,false);for(const[x,z]of[[52,42],[76,40],[92,58],[50,70],[74,62],[60,84],[96,86]])if(free(x,z,7)){bev(scene,6,4,5,0x8a6a3a,x,2,z,{surf:'wood'});bev(scene,4,3,3.6,0x6b4a2a,x+.5,5.5,z,{surf:'wood'});box(scene,6.1,.4,5.1,0x333333,x,2.6,z,{surf:'metal'});solid(x,z,6,5,7)}
- for(const[x,z,r]of[[-103,-84,1.5708],[103,-84,-1.5708],[-103,12,1.5708],[103,6,-1.5708],[-103,48,1.5708],[103,82,-1.5708],[-60,93,3.1416],[60,93,3.1416]])free(x,z,5)&&nightWin(x,z,r,false,0x2a4a40)}
+ for(const x of[-92,-76,-58])shelf(x,92,12,false);for(const[x,z]of[[-92,52],[-60,50],[-84,72],[-52,80]])if(free(x,z,7)){bev(scene,6,4,5,0x8a6a3a,x,2,z,{surf:'wood'});box(scene,6.1,.4,5.1,0x333333,x,2.6,z,{surf:'metal'});solid(x,z,6,5,7)}
+ for(const[x,z,r]of[[-103,66,1.5708],[103,52,-1.5708],[-70,93,3.1416],[70,93,3.1416]])free(x,z,5)&&nightWin(x,z,r,false,0x2a4a40)}
 
 /* ---------- Prathmik Vidyalaya, inside the school ---------- */
 const kroom=(wall,dado,floor,light,extra)=>rs(wall,dado,0x5c3d1c,floor,light,Object.assign({ceil:0xb8b0a0,beam:0x8a7a62,csurf:'paint',lamp:'tube'},extra));
@@ -944,17 +949,21 @@ function schoolMap(){const M=IND[4];shell(M);
  for(const[x,z,r]of[[-103,-74,1.5708],[103,-74,-1.5708],[-103,-14,1.5708],[103,10,-1.5708],[-103,46,1.5708],[103,76,-1.5708],[-70,93,3.1416],[70,93,3.1416]])free(x,z,5)&&nightWin(x,z,r,false,0x5c3d1c)}
 
 const PI2=1.5708;
+const HZ=[[-104,-104,-52,-16],[-52,-104,60,-48],[60,-104,104,-48],[-104,-16,-52,36],[-52,-48,44,36],[44,-48,104,12],[-104,36,-44,94],[-44,36,44,94],[44,56,104,94]];
 const IND={
- 2:{R:HROOM,gaps:G9,spots:[['diya',-14,-24],['well',16,20],['prasad',-18,86]],
+ 2:{R:HROOM,gaps:HGAP,spots:[['diya',-14,-24],['well',16,20],['prasad',-18,86]],
   cams:[['Library',-101,-44,-72,-78],['Darbar Hall',-32,-44,6,-80],['Bedchamber',101,-44,74,-82],['Baithak',-101,-36,-72,-4],['Courtyard',-32,24,4,-10],['Dining Hall',101,24,70,-10],['Kitchen',-40,32,-78,70],['Entrance',32,32,-6,62],['Puja Ghar',40,32,76,70],['Courtyard (east)',32,-36,-6,2]],
-  rows:[['Reading chair','kursi',-78,-60,'DMZ'],['Library trunk','trunk',-52,-90,'DMZK'],['Gramophone','gramophone',-88,-52,'DMZ'],['Writing register','register',-50,-54,'DMZ'],['Court chair (left)','kursi',-14,-86,'DMZK'],['Court chair (right)','kursi',14,-86,'DMZK'],['Darbar lamp tower','idol',24,-56,'DMZK'],['Dressing mirror','mirror',52,-96,'DMZK'],["Rani's almirah",'almirah',98,-60,'CKZ'],['Jewel trunk','trunk',60,-52,'DMZ'],['Baithak jhula','swing',-56,6,'DMZK'],['Hookah pot','pot',-92,-6,'DMZ'],['Guest chair','kursi',-52,-22,'DMZ'],['Courtyard bucket','bucket',12,6,'DMZ'],['Courtyard valve','valve',-30,4,'C'],['Tulsi pot','pot',-10,16,'DMZ'],['Head chair','kursi',94,-6,'DMZK'],['Crockery almirah','almirah',98,-30,'CKZ'],['Water barrel','barrel',48,18,'DMZ'],['Kitchen pot','pot',-84,74,'DMZ'],['Grain sack','sack',-92,66,'DMZ'],['Kitchen fuse box','gen',-48,86,'C'],['Entrance bench','bench',-28,46,'DMZ'],['Founder portrait','portrait',26,44,'DMZK'],['Entrance valve','valve',-28,80,'C'],['Puja almirah','almirah',98,60,'CKZ'],['Priest cot','bed',52,46,'DMZ'],['Puja lamp tower','idol',52,82,'DMZK'],['Puja water can','crate',92,74,'DMZ']].map(r=>[...r,0]).concat(IDOORS([['Library door',-46,-102.9,0],['Bedchamber door',102.9,-58,-PI2],['Darbar side door',-26,-102.9,0],['Kitchen door',-102.9,78,PI2],['Dining door',102.9,-18,-PI2]]),ILAMPS([[-44,-72],[-30,-60],[-46,20],[44,-30],[14,76],[46,44]]))},
- 3:{R:SROOM,gaps:{'z-104':[],'z94':[[0,24]],'z-40':[[-70,16],[0,26],[70,16]],'z28':[[-70,14],[0,22],[70,14]],'x-36':[[-6,18],[61,14]],'x36':[[-6,18],[61,14]]},spots:[['diya',-18,-30],['well',18,18],['prasad',-28,86]],
-  cams:[['Platform west',-101,-43,-66,-60],['Platform east',101,-43,66,-60],['Platform centre',20,-43,-4,-70],['Waiting Hall',-101,-36,-72,-4],['Concourse',-32,24,6,-14],['Concourse east',32,-36,-4,4],['Ticket Ghar',101,24,68,-12],['Canteen',-40,32,-78,68],['Main Entrance',32,32,-6,64],['Parcel Office',40,32,74,66]],
-  rows:[['Platform trunk','trunk',-62,-49,'DMZ'],['Platform bench (west)','bench',-36,-46,'DMZ'],['Platform bench (east)','bench',40,-46,'DMZ'],['Luggage sack','sack',78,-49,'DMZ'],['Water pump valve','valve',-96,-55,'C'],['Signal fuse box','gen',96,-55,'C'],['Waiting hall chair','kursi',-44,-20,'DMZ'],['Waiting hall trunk','trunk',-48,14,'DMZ'],['Drinking water pot','pot',-94,18,'DMZ'],['Porter barrel','barrel',-18,6,'DMZ'],['Concourse notice','notice',22,-22,'K'],['Lost luggage','trunk',14,10,'DMZK'],['Counter register','register',56,-10,'DMZ'],['Ticket almirah','cabinet',98,-28,'CKZ'],['Clerk chair','kursi',60,8,'DMZ'],['Canteen fuse box','gen',-98,62,'C'],['Tea pot','pot',-56,76,'DMZ'],['Canteen chair','kursi',-48,48,'DMZ'],['Entry bench','bench',-26,48,'DMZ'],['Station shrine lamp','idol',24,48,'DMZK'],['Parcel water can','crate',62,54,'DMZ'],['Parcel sack','sack',86,74,'DMZ'],['Parcel almirah','almirah',98,44,'CKZ']].map(r=>[...r,0]).concat(IDOORS([['Platform door',-52,-40.9,3.1416],['Ticket office door',102.9,-12,-PI2],['Canteen door',-102.9,74,PI2]]),ILAMPS([[-46,-45],[52,-45],[-44,16],[44,18],[22,82],[-46,44]]))},
+  rows:[['Reading chair','kursi',-78,-60,'DMZ'],['Library trunk','trunk',-52,-90,'DMZK'],['Gramophone','gramophone',-88,-52,'DMZ'],['Writing register','register',-50,-54,'DMZ'],['Court chair (left)','kursi',-14,-86,'DMZK'],['Court chair (right)','kursi',14,-86,'DMZK'],['Darbar lamp tower','idol',24,-56,'DMZK'],['Dressing mirror','mirror',52,-96,'DMZK'],["Rani's almirah",'almirah',98,-60,'CKZ'],['Jewel trunk','trunk',60,-52,'DMZ'],['Baithak jhula','swing',-56,6,'DMZK'],['Hookah pot','pot',-92,-6,'DMZ'],['Guest chair','kursi',-52,-22,'DMZ'],['Courtyard bucket','bucket',12,6,'DMZ'],['Courtyard valve','valve',-30,4,'C'],['Tulsi pot','pot',-10,16,'DMZ'],['Head chair','kursi',94,-6,'DMZK'],['Crockery almirah','almirah',98,-30,'CKZ'],['Water barrel','barrel',48,18,'DMZ'],['Kitchen pot','pot',-84,74,'DMZ'],['Grain sack','sack',-92,66,'DMZ'],['Kitchen fuse box','gen',-48,86,'C'],['Entrance bench','bench',-28,46,'DMZ'],['Founder portrait','portrait',26,44,'DMZK'],['Entrance valve','valve',-28,80,'C'],['Puja almirah','almirah',98,60,'CKZ'],['Priest cot','bed',52,46,'DMZ'],['Puja lamp tower','idol',52,82,'DMZK'],['Puja water can','crate',92,74,'DMZ']].map(r=>[...r,0]).concat(IDOORS([['Library door',-64,-102.9,0],['Bedchamber door',102.9,-86,-PI2],['Darbar side door',-30,-102.9,0],['Kitchen door',-102.9,80,PI2],['Dining door',102.9,-22,-PI2]]),ILAMPS([[-44,-72],[-30,-60],[-46,20],[44,-30],[14,76],[46,44]]))},
+ 3:{R:SROOM,gaps:{'z40':[[-72,16],[-6,24],[66,20]],'z94':[[0,24]],'x-40':[[66,18]],'x24':[[66,18]]},spots:[['diya',-30,30],['well',18,-28],['prasad',-28,86]],
+  cams:[['Platform 1 west',-100,38,-66,24],['Platform 1 east',38,38,4,24],['Coach A',-82,11,-60,5],['Coach B',-3,11,-24,5],['Island west',-100,-4,-64,-22],['Island middle',20,-4,-12,-22],['Platform 4 west',-100,-58,-60,-70],['Platform 4 middle',30,-58,-6,-70],['Platform 4 east',100,-58,74,-70],['Island east',100,-4,80,-22],['Ticket Hall',21,43,-12,70],['Waiting Room',101,43,66,70],['Parcel Office',-43,43,-74,70]],
+  rows:[['Platform trunk','trunk',-88,36,'DMZ'],['Platform bench (west)','bench',-44,36,'DMZ'],['Platform bench (east)','bench',28,36,'DMZ'],['Luggage sack','sack',34,36,'DMZ'],['Water pump valve','valve',-99,22,'C'],['Signal fuse box','gen',38,20,'C'],['Coach berth bag','sack',-62,10,'DMZ'],['Coach tea pot','pot',-22,10,'DMZ'],['Drinking water pot','pot',-92,-28,'DMZ'],['Porter barrel','barrel',-56,-10,'DMZ'],['Platform notice','notice',-2,-30,'K'],['Lost luggage','trunk',16,-12,'DMZK'],['Stall water can','crate',68,-8,'DMZ'],['Far end trunk','trunk',92,-28,'DMZ'],['Goods sack','sack',-90,-74,'DMZ'],['Signal valve','valve',-44,-77,'C'],['Platform 4 chair','kursi',-20,-70,'DMZ'],['Platform 4 barrel','barrel',18,-74,'DMZ'],['Lamp fuse box','gen',92,-74,'C'],['Counter register','register',-24,50,'DMZ'],['Clerk chair','kursi',2,48,'DMZ'],['Ticket almirah','cabinet',-36,86,'CKZ'],['Waiting hall chair','kursi',34,48,'DMZ'],['Waiting hall trunk','trunk',92,86,'DMZ'],['Entry bench','bench',-28,88,'DMZ'],['Station shrine lamp','idol',18,88,'DMZK'],['Parcel water can','crate',-52,62,'DMZ'],['Parcel sack','sack',-94,80,'DMZ'],['Parcel almirah','almirah',-98,44,'CKZ']].map(r=>[...r,0]).concat(IDOORS([['Station master door',-102.9,28,PI2],['Ticket office door',62,92.9,3.1416],['Yard gate',-102.9,-68,PI2]]),ILAMPS([[-70,22],[50,22],[-72,-18],[72,-12],[-30,-62],[46,86]]))},
  4:{R:KROOM,gaps:G9,spots:[['diya',-18,-30],['well',18,18],['prasad',-28,86]],
   cams:[['Class 1',-101,-44,-72,-78],['Assembly Hall',-32,-44,6,-80],['Class 5',101,-44,74,-82],['Science Lab',-101,-36,-72,-4],['Corridor',-32,24,6,-14],['Library',101,24,70,-8],['Staff Room',-40,32,-76,68],['Lobby',32,32,-8,64],['Meal Room',40,32,74,68],['Corridor east',32,-36,-6,4]],
   rows:[['Desk (class 1)','desk',-44,-52,'DMZK'],['Teacher chair','kursi',-50,-92,'DMZ'],['Class register','register',-96,-52,'DMZ'],['Stage trunk','trunk',-28,-86,'DMZ'],['Assembly lamp','idol',28,-86,'DMZK'],['Harmonium bench','bench',28,-54,'DMZ'],['Desk (class 5)','desk',44,-52,'DMZK'],['Class almirah','almirah',98,-92,'CKZ'],['School bag','sack',96,-52,'DMZ'],['Lab water pot','pot',-52,14,'DMZ'],['Chemical cabinet','cabinet',-98,16,'CKZ'],['Lab water can','crate',-92,-4,'DMZ'],['Corridor cycle','bike',-22,10,'DMZ'],['Pump bucket','bucket',12,8,'DMZ'],['Corridor handpump','pump',24,-28,'C'],['Library chair','kursi',62,16,'DMZK'],['Book trunk','trunk',94,18,'DMZ'],['Library almirah','almirah',98,-32,'CKZ'],['Staff-room register','register',-48,50,'DMZ'],['Staff almirah','cabinet',-98,78,'CKZ'],['Staff chair','kursi',-90,42,'DMZ'],['Lobby bench','bench',-24,46,'DMZ'],['Water barrel','barrel',24,82,'DMZ'],['Cooking pot','pot',48,74,'DMZ'],['Rice sack','sack',92,72,'DMZ'],['School fuse box','gen',98,44,'C']].map(r=>[...r,0]).concat(IDOORS([['Class 1 door',-46,-102.9,0],['Lab door',-88,27.1,3.1416],['Meal room door',102.9,82,-PI2]]),ILAMPS([[-44,-72],[30,-54],[-46,20],[46,20],[16,76],[46,44]]))}};
-function insideMap(x,S){const k=S/216,MX=v=>S/2+v*k,MZ=v=>S/2+(v-4)*k;x.fillStyle='#8a7a60';for(const o of OCC)x.fillRect(MX(o[0]),MZ(o[4]),Math.max(1.5,(o[1]-o[0])*k),Math.max(1.5,(o[5]-o[4])*k));
+
+for(const o of IND[2].rows)if(o[1]!=='door')[o[2],o[3]]=remap(o[2],o[3],HZ);
+for(const o of IND[2].spots)[o[1],o[2]]=remap(o[1],o[2],HZ);
+IND[2].cams=[['Library',-101,-20,-76,-72],['Darbar Hall',-48,-52,0,-86],['Bedchamber',101,-52,80,-86],['Baithak',-101,32,-76,4],['Courtyard',-48,32,-2,-12],['Dining Hall',101,8,72,-24],['Kitchen',-48,40,-80,72],['Entrance',40,40,-4,68],['Puja Ghar',48,60,78,80],['Zenana Room',48,16,82,40],['Courtyard (east)',40,-44,-10,4]];function insideMap(x,S){const k=S/216,MX=v=>S/2+v*k,MZ=v=>S/2+(v-4)*k;x.fillStyle='#8a7a60';for(const o of OCC)x.fillRect(MX(o[0]),MZ(o[4]),Math.max(1.5,(o[1]-o[0])*k),Math.max(1.5,(o[5]-o[4])*k));
  x.strokeStyle='#cfd8e0';x.strokeRect(MX(-12),MZ(94),24*k,18*k);x.font=`bold ${S/30|0}px sans-serif`;x.textAlign='center';x.fillStyle='#fff';for(const[n,x0,z0,x1,z1]of IND[sel.ch].R)x.fillText(n.replace(/^(Rani's|Aangan|Rasoi|Deodi|Railway|Main|Mid-day) /,''),MX((x0+x1)/2),MZ((z0+z1)/2));x.fillText('CABIN',MX(0),MZ(105));
  const dot=(a,b,c,r=4)=>{x.fillStyle=c;x.beginPath();x.arc(MX(a),MZ(b),r,0,7);x.fill()};for(const a of G.anoms)if(a.beacon)dot(a.g.position.x,a.g.position.z,'#ff3040',5);for(const s of G.stations)dot(s.x,s.z,'#ffb030',3);for(const b of G.bots)if(b.g&&b.dead<=0)dot(b.g.position.x,b.g.position.z,'#ff9a30');
  const p=eye.position;x.save();x.translate(MX(p.x),MZ(p.z));x.rotate(-yaw);x.fillStyle='#5ff';x.beginPath();x.moveTo(0,-7);x.lineTo(5,6);x.lineTo(-5,6);x.fill();x.restore()}
@@ -1453,8 +1462,8 @@ function updateBot(b,dt){const s=b.skill;
  const p=b.g.position;let a=b.a;
  if(!a||!G.anoms.includes(a)){const taken=x=>G.bots.some(o=>o!==b&&o.dead<=0&&o.a===x)?1:0;a=b.a=G.anoms.filter(a=>a.beacon).sort((x,y)=>taken(x)-taken(y)||(y.kind==='E')-(x.kind==='E')||apos(x).distanceTo(p)-apos(y).distanceTo(p))[0];b.work=0;b.think=0}
  if(!a)return;const t=apos(a),d=Math.hypot(t.x-p.x,t.z-p.z),reach=a.kind==='E'?9:6;
- if(d>reach){b.g.rotation.y=walk(b,p,t,15,dt);p.y=Math.abs(Math.sin(performance.now()/110))*.25;b.work=0;b.stuck=(b.stuck||0)+dt;if(b.stuck>25){p.set(t.x+3,0,t.z+3);b.stuck=0}return}
- b.stuck=0;p.y=0;b.g.rotation.y=Math.atan2(t.x-p.x,t.z-p.z);
+ if(d>reach){b.g.rotation.y=walk(b,p,t,15,dt);p.y=groundY(p.x,p.z)+Math.abs(Math.sin(performance.now()/110))*.25;b.work=0;b.stuck=(b.stuck||0)+dt;if(b.stuck>25){p.set(t.x+3,0,t.z+3);b.stuck=0}return}
+ b.stuck=0;p.y=groundY(p.x,p.z);b.g.rotation.y=Math.atan2(t.x-p.x,t.z-p.z);
  if(a.kind==='E'&&MOODS[a.mood].need[a.done]==='report'){if(!b.asked){b.asked=1;say(b.name+': that one is ASF. It needs another report as Entity!')}return}
  b.asked=0;if((b.work+=dt)<s.fix*1.6)return;b.work=0;
  if(Math.random()<s.err){if(a.kind==='E')botStrike(b,'fumbled a ritual');else say(b.name+': fumbled it. Trying again.');return}
@@ -1534,10 +1543,7 @@ async function peerJoin(code){
  const lost=()=>{all=all.filter(x=>x.peer===me);fire()};c.on('close',lost);c.on('error',lost);
  return{peers:()=>{const own=all.find(x=>x.peer===me),rest=all.filter(x=>x.peer!==me);return[...rest.map(x=>({...x,sameTab:false})),{peer:me,presence:{...mine,t:own&&own.presence.t||mine.t},sameTab:true}]},
   presence:o=>{Object.assign(mine,o);c.open&&c.send({p:o})},onPeers:f=>subs.push(f),leave:()=>{subs=[];pr.destroy()}}}
-ACT.mp=()=>{if(MP&&MP.room)return mpLobby();mode='menu';screen(`${back('home')}<h2>PLAY TOGETHER</h2><p class="muted">2 to 6 players. Everyone opens this same game and types the same room code.</p><div class="col"><input id="mpname" maxlength="14" placeholder="Your name" value="${clean(save.name||'')==='Player'?'':clean(save.name)}" style="padding:9px;border-radius:8px"><input id="mpcode" maxlength="10" placeholder="Room code, e.g. rampur7" style="padding:9px;border-radius:8px"><button class="on" data-a="mpjoin">JOIN ROOM</button></div><p id="mpmsg" class="muted"></p><div class="row"><button data-a="mpsolo">PLAY WITH BOTS (no room code)</button></div>`)};
-ACT.mpsolo=()=>{const me={peer:'me',sameTab:true,presence:{}},room={peers:()=>[me],presence:o=>{Object.assign(me.presence,o)},onPeers(){},leave(){}};
- const name=clean(($('mpname')&&$('mpname').value)||save.name);MP={room,local:true,code:'bots',name,pref:'trishul',ch:0,df:0,live:false,host:false,goId:0,q:[],n:0,ev:[],en:0,last:0,ack:{},lost:0};
- mpSet({n:name,t:Date.now(),r:MP.pref,go:null,s:null,q:[],p:null,bots:5});mpLobby()};
+ACT.mp=()=>{if(MP&&MP.room)return mpLobby();mode='menu';screen(`${back('home')}<h2>PLAY TOGETHER</h2><p class="muted">2 to 6 players. Everyone opens this same game and types the same room code. The host can fill empty places with bots.</p><div class="col"><input id="mpname" maxlength="14" placeholder="Your name" value="${clean(save.name||'')==='Player'?'':clean(save.name)}" style="padding:9px;border-radius:8px"><input id="mpcode" maxlength="10" placeholder="Room code, e.g. rampur7" style="padding:9px;border-radius:8px"><button class="on" data-a="mpjoin">JOIN ROOM</button></div><p id="mpmsg" class="muted"></p>`)};
 ACT.mpjoin=async()=>{const name=clean($('mpname').value),code=$('mpcode').value.toLowerCase().replace(/[^a-z0-9]/g,''),msg=t=>{const e=$('mpmsg');if(e)e.textContent=t};
  if(!code)return msg('Type a room code first.');save.name=name;persist();msg('Connecting…');
  try{const base=window.claude&&claude.use?await claude.use('room'):null;
@@ -1653,6 +1659,8 @@ Object.assign(SFX,{
  stab(){tone(120,.5,'sine',.6,-80);noise(.25,.55,500);[1180,1770,2650].forEach(f=>tone(f,1.6,'sine',.09))},
  banish(){[220,277,330,440,554].forEach((f,i)=>{tone(f,2.6,'sawtooth',.035,f*.5,i*.08);tone(f*2.01,2.4,'sine',.05,f,i*.12)});noise(2.2,.2,3800);tone(60,2,'sine',.3,-30)},
  rise(){tone(40,3,'sawtooth',.22,110);noise(3,.12,220);tone(830,2.6,'sine',.04,400,.3)}});
+Object.assign(SFX,{tap(){tone(330,.07,'sine',.13,-150);noise(.025,.05,900)},gong(){tone(98,2.4,'sine',.2,-8);tone(147,1.8,'sine',.06,-6);tone(196.5,1.4,'sine',.035)}});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button')){audio();SFX.tap()}},true);
 function om(on){if(!on){if(omNodes){const[g,list]=omNodes;g.gain.setTargetAtTime(.0001,AC.currentTime,.2);list.forEach(o=>o.stop(AC.currentTime+1));omNodes=null}return}
  if(!AC||omNodes)return;const g=AC.createGain(),f=AC.createBiquadFilter();g.gain.value=.0001;g.gain.setTargetAtTime(.09,AC.currentTime,.5);f.type='lowpass';f.frequency.value=700;f.Q.value=6;f.connect(g).connect(outNode());
  const list=[136.1,136.9,272.2,408].map((hz,i)=>{const o=AC.createOscillator();o.type=i<2?'sawtooth':'triangle';o.frequency.value=hz;o.connect(f);o.start();return o});omNodes=[g,list]}
@@ -1728,6 +1736,7 @@ function cineUpdate(dt){const c=G.cine;c.t+=dt;const a=c.a,p=a.g.position;if(!G.
 /* ---------- update ---------- */
 function endStudy(){G.study=0;if(canFix()){eye.position.set(0,5.5,101);yaw=0;pitch=0}say(canFix()?'Your shift has begun. Take up to 3 tools from the wall. The door opens when Netra reports.':'Your shift has begun. Go to the monitors and report what is wrong.',7);tone(400,2,'sawtooth',.08,400)}
 function update(dt){
+ if(sel.ch===3&&G){for(const a of G.anoms)if(a.kind==='E'){const y=groundY(a.g.position.x,a.g.position.z);if(y||a.up){a.g.position.y=y;a.up=y>0}}}
  const d=G.d,P=eye.position,now=performance.now()/1000,study=G.study>0,cl=!!(MP&&MP.live&&!MP.host);DT=dt;
  if(G.cine){cineUpdate(dt);if(!MP){partsUpdate(dt);return}}
  for(const a of G.anoms)if(!G.cine&&wantCine(a)){startCine(a);break}
@@ -1740,7 +1749,7 @@ function update(dt){
  else if(!G.hidden&&G.view<0&&!G.chant&&!G.ride&&!G.stab&&!G.cine){
   const fx=(keys.KeyD?1:0)-(keys.KeyA?1:0),fz=(keys.KeyS?1:0)-(keys.KeyW?1:0);
   if(fx||fz){running=!!(keys.ShiftLeft||keys.ShiftRight);const l=Math.hypot(fx,fz),s=(running?28:17)*dt/l,cy=Math.cos(yaw),sy=Math.sin(yaw);move(P,(fx*cy+fz*sy)*s,(fz*cy-fx*sy)*s,1);if((G.step+=dt)>(running?.26:.38)){G.step=0;SFX.step()}}}
- stairStep(P);P.y=(G.hidden?1.6:G.dead>0?1.2:5.5)+stairH(P.x,P.z);
+ stairStep(P);P.y=(G.hidden?1.6:G.dead>0?1.2:5.5)+stairH(P.x,P.z)+groundY(P.x,P.z);
  if(!cl&&!study&&!G.nospawn&&(G.spawn-=dt)<=0){G.spawn=G.every;if(G.anoms.length<d.cap)spawn()}
  if(G.ot&&(G.otT+=dt)>=90){G.otT=0;G.every=Math.max(d.every/2,G.every*.92);say('The night gets worse.')}
  if(!cl&&!study&&(G.glitch-=dt)<=0){G.glitch=45;const ok=G.cams.filter(c=>c.jam<=0);if(ok.length&&Math.random()<.6){pick(ok).jam=25;SFX.glitch()}}
@@ -1794,7 +1803,7 @@ function endShift(reason,win){
  closeCon();om(false);$('hud').classList.remove('cine');$('bars').classList.remove('on');$('cinename').textContent='';
  $('liftfx').style.opacity=0;
  endChant();$('mini').classList.add('hide');
- const g=G,bonus=win?g.d.bonus:0;$('cbook').classList.add('hide');save.rs+=bonus;if(win)save.unlocked=Math.max(save.unlocked,Math.min(6,sel.ch+2));persist();mode='results';drone(false);document.exitPointerLock&&document.exitPointerLock();$('hud').classList.add('hide');$('view').style.filter='';SFX.bell();
+ const g=G,bonus=win?g.d.bonus:0;$('cbook').classList.add('hide');save.rs+=bonus;if(win)save.unlocked=Math.max(save.unlocked,Math.min(6,sel.ch+2));persist();mode='results';drone(false);document.exitPointerLock&&document.exitPointerLock();$('hud').classList.add('hide');$('view').style.filter='';reason==='team gave up'?SFX.gong():SFX.tap();
  screen(`<h1 style="color:${win?'rgb(255,170,70)':'#e44'}">${win?'SHIFT COMPLETE':'NIGHT FAILED'} - 6 AM</h1><p>Reason: ${reason}</p><p><b>${(save.name||'Watchman').replace(/[<&>]/g,'')}</b> ${g.role} fixed ${g.fix} earned Rs.${g.earned+bonus}${bonus?` (includes Rs.${bonus} clear bonus)`:''}</p>${g.bots.length?`<p>${g.bots.length} bot${g.bots.length>1?'s':''} on your team${g.bots.some(b=>b.role==='trishul')?', fixed '+g.botFix:''}</p>`:''}<div class="col"><button class="on" data-a="lobby">BACK TO LOBBY</button></div>`)}
 function pause(){if(mode!=='play')return;mode='pause';for(const k in keys)keys[k]=false;document.exitPointerLock&&document.exitPointerLock();screen(`<h2>PAUSED</h2><div class="row"><button class="on" data-a="resume">KEEP WORKING</button><button data-a="guide">HOW TO PLAY</button><button data-a="quit">GIVE UP (keep rupees)</button></div>`)}
 $('menubtn').onclick=()=>{$('side').classList.toggle('hide');$('menubtn').blur()};
